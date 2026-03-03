@@ -1,71 +1,83 @@
 import { Request, Response } from "express"
-import { products, Product } from "../models/product-model"
+import { prisma } from "../lib/prisma"
 
-// FUNCTION GET ALL PRODUCTS
-export const getProducts = (req: Request, res: Response) => {
-    res.json(products)
+// GET ALL PRODUCTS
+export const getProducts = async (req: Request, res: Response) => {
+    try {
+        const products = await prisma.product.findMany()
+        res.json(products)
+    } catch (error) {
+        console.error(error)
+        res.status(500).json({ message: "Failed to get products" })
+    }
 }
 
-// FUNCTION GET PRODUCT BY ID
-export const getProductById = (req: Request, res: Response) => {
-    const id = Number(req.params.id)
+// CREATE PRODUCT
+export const createProduct = async (req: Request, res: Response) => {
+    try {
+        const { name, price, stock } = req.body
 
-    const product = products.find(p => p.id === id)
+        if (!name || !price) {
+            return res.status(400).json({ message: "Name and price are required" })
+        }
 
-    if (!product) {
-        return res.status(404).json({ message: "Product not found" })
+        const newProduct = await prisma.product.create({
+            data: {
+                name,
+                price: Number(price),
+                stock: Number(stock) || 0
+            }
+        })
+
+        res.status(201).json(newProduct)
+    } catch (error) {
+        console.error(error)
+        res.status(500).json({ message: "Failed to create product" })
     }
-
-    res.json(product)
 }
 
-// FUNCTION CREATE PRODUCT
-export const createProduct = (req: Request, res: Response) => {
-    const { name, price } = req.body
+// UPDATE PRODUCT
+export const updateProduct = async (req: Request, res: Response) => {
+    const id = Number(req.params.id);
+    const { name, price, stock } = req.body;
 
-    if (!name || !price) {
-        return res.status(400).json({ message: "Name and price are required" })
+    try {
+        const updated = await prisma.product.update({
+            where: { id },
+            data: {
+                ...(name !== undefined && { name }),
+                ...(price !== undefined && { price }),
+                ...(stock !== undefined && { stock }),
+            },
+        });
+
+        res.json({
+            message: "Product updated successfully",
+            data: updated,
+        });
+    } catch (error) {
+        res.status(400).json({
+            message: "Failed to update product",
+            error,
+        });
     }
+};
 
-    const newProduct: Product = {
-        id: products.length + 1,
-        name,
-        price: Number(price)
+// DELETE PRODUCT
+export const deleteProduct = async (req: Request, res: Response) => {
+    const id = Number(req.params.id);
+
+    try {
+        await prisma.product.delete({
+            where: { id },
+        });
+
+        res.json({
+            message: "Product deleted successfully",
+        });
+    } catch (error) {
+        res.status(404).json({
+            message: "Product not found",
+        });
     }
-
-    products.push(newProduct)
-
-    res.status(201).json(newProduct)
-}
-
-// FUNCTION EDIT PRODUCT
-export const updateProduct = (req: Request, res: Response) => {
-    const id = Number(req.params.id)
-    const { name, price } = req.body
-
-    const product = products.find(p => p.id === id)
-
-    if (!product) {
-        return res.status(404).json({ message: "Product not found" })
-    }
-
-    if (name !== undefined) product.name = name
-    if (price !== undefined) product.price = price
-
-    res.json(product)
-}
-
-// FUNCTION DELETE PRODUCT
-export const deleteProduct = (req: Request, res: Response) => {
-    const id = Number(req.params.id)
-
-    const index = products.findIndex(p => p.id === id)
-
-    if (index === -1) {
-        return res.status(404).json({ message: "Product not found" })
-    }
-
-    products.splice(index, 1)
-
-    res.json({ message: "Product deleted successfully" })
-}
+};
