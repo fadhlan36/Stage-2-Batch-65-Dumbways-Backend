@@ -3,13 +3,37 @@ import prisma from "../prisma"
 
 export const getPosts = async (req: Request, res: Response) => {
     try {
-        const posts = await prisma.post.findMany({
-            include: {
-                user: true
+        const { categoryId, page, limit } = req.query
+
+        const currentPage = Number(page) || 1
+        const pageSize = Number(limit) || 10
+        const skip = (currentPage - 1) * pageSize
+
+        const [posts, total] = await Promise.all([
+            prisma.post.findMany({
+                where: {
+                    ...(categoryId && { categoryId: Number(categoryId) })
+                },
+                include: { user: true, category: true },
+                skip,
+                take: pageSize
+            }),
+            prisma.post.count({
+                where: {
+                    ...(categoryId && { categoryId: Number(categoryId) })
+                }
+            })
+        ])
+
+        res.json({
+            data: posts,
+            meta: {
+                total,
+                page: currentPage,
+                limit: pageSize,
+                totalPages: Math.ceil(total / pageSize)
             }
         })
-
-        res.json(posts)
     } catch (error) {
         res.status(500).json({ message: "Failed to fetch posts" })
     }
@@ -17,13 +41,14 @@ export const getPosts = async (req: Request, res: Response) => {
 
 export const createPosts = async (req: Request, res: Response) => {
     try {
-        const { title, content, userId } = req.body
+        const { title, content, userId, categoryId } = req.body
 
         const newPost = await prisma.post.create({
             data: {
                 title,
                 content,
-                userId: Number(userId)  // ✅ gunakan FK langsung
+                userId: Number(userId),
+                categoryId: Number(categoryId)
             }
         })
 
