@@ -1,94 +1,102 @@
-// import { Request, Response } from "express"
-// // import { orders, Order } from "../models/order-model"
+import { Request, Response } from "express"
+import { prisma } from "../lib/prisma"
 
-// // FUNCTION CREATE ORDER
-// export const createOrder = (req: Request, res: Response) => {
-//     const { productIds } = req.body
+// GET ALL ORDERS
+export const getOrders = async (req: Request, res: Response) => {
+    try {
+        const orders = await prisma.order.findMany({
+            include: {
+                user: true,
+                product: true
+            }
+        })
+        res.json(orders)
+    } catch (error) {
+        console.error(error)
+        res.status(500).json({ message: "Failed to get orders" })
+    }
+}
 
-//     // validasi dasar
-//     if (!productIds || !Array.isArray(productIds)) {
-//         return res.status(400).json({
-//             message: "productIds harus berupa array"
-//         })
-//     }
+// CREATE ORDER
+export const createOrder = async (req: Request, res: Response) => {
+    try {
+        const { userId, productId, quantity } = req.body
+        const newOrder = await prisma.order.create({
+            data: {
+                userId: Number(userId),
+                productId: Number(productId),
+                quantity: Number(quantity)
+            }
+        })
+        res.status(201).json(newOrder)
+    } catch (error) {
+        console.error(error)
+        res.status(500).json({ message: "Failed to create order" })
+    }
+}
 
-//     let total = 0
+// UPDATE ORDER
+export const updateOrder = async (req: Request, res: Response) => {
+    try {
+        const id = Number(req.params.id)
+        const { quantity } = req.body
+        const updated = await prisma.order.update({
+            where: { id },
+            data: { quantity: Number(quantity) }
+        })
+        res.json({ message: "Order updated successfully", data: updated })
+    } catch (error) {
+        console.error(error)
+        res.status(500).json({ message: "Failed to update order" })
+    }
+}
 
-//     // hitung total dan cek apakah product ada
-//     for (const id of productIds) {
-//         const product = products.find(p => p.id === id)
+// DELETE ORDER
+export const deleteOrder = async (req: Request, res: Response) => {
+    try {
+        const id = Number(req.params.id)
+        await prisma.order.delete({ where: { id } })
+        res.json({ message: "Order deleted successfully" })
+    } catch (error) {
+        console.error(error)
+        res.status(404).json({ message: "Order not found" })
+    }
+}
 
-//         if (!product) {
-//             return res.status(404).json({
-//                 message: `Product dengan id ${id} tidak ditemukan`
-//             })
-//         }
+// GET ORDER SUMMARY
+export const getOrderSummary = async (req: Request, res: Response) => {
+    try {
+        const { page, limit } = req.query
 
-//         total += product.price
-//     }
+        const currentPage = Number(page) || 1
+        const pageSize = Number(limit) || 10
+        const skip = (currentPage - 1) * pageSize
 
-//     const newOrder: Order = {
-//         id: orders.length + 1,
-//         productIds,
-//         total
-//     }
+        const [summary, total] = await Promise.all([
+            prisma.order.groupBy({
+                by: ["userId"],
+                _count: { id: true },
+                _sum: { quantity: true },
+                orderBy: { userId: "asc" },
+                skip,
+                take: pageSize
+            }),
+            prisma.order.groupBy({
+                by: ["userId"],
+            }).then(r => r.length)
+        ])
 
-//     orders.push(newOrder)
-
-//     res.status(201).json(newOrder)
-// }
-
-// // FUNCTION GET ORDERS
-// export const getOrders = (req: Request, res: Response) => {
-//     res.json(orders)
-// }
-
-// // FUNCTION UPDATE ORDER
-// export const updateOrder = (req: Request, res: Response) => {
-//     const id = Number(req.params.id)
-//     const { productIds } = req.body
-
-//     const order = orders.find(o => o.id === id)
-
-//     if (!order) {
-//         return res.status(404).json({ message: "Order not found" })
-//     }
-
-//     if (!productIds || !Array.isArray(productIds)) {
-//         return res.status(400).json({ message: "productIds must be an array" })
-//     }
-
-//     let total = 0
-
-//     for (const pid of productIds) {
-//         const product = products.find(p => p.id === pid)
-
-//         if (!product) {
-//             return res.status(404).json({
-//                 message: `Product with id ${pid} not found`
-//             })
-//         }
-
-//         total += product.price
-//     }
-
-//     order.productIds = productIds
-//     order.total = total
-
-//     res.json(order)
-// }
-
-// // FUNCTION DELETE ORDER
-// export const deleteOrder = (req: Request, res: Response) => {
-//     const id = Number(req.params.id)
-
-//     const index = orders.findIndex(o => o.id === id)
-
-//     if (index === -1) {
-//         return res.status(404).json({ message: "Order not found" })
-//     }
-
-//     orders.splice(index, 1)
-
-//     res.json({ message: "Order deleted successfully" })
-// }
+        res.json({
+            data: summary,
+            meta: {
+                total,
+                page: currentPage,
+                limit: pageSize,
+                totalPages: Math.ceil(total / pageSize)
+            }
+        })
+    } catch (error) {
+        console.error(error)
+        res.status(500).json({ message: "Failed to get order summary" })
+    }
+}
