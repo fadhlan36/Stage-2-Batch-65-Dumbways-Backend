@@ -8,27 +8,48 @@ datasource db {
 }
 
 model User {
-  id        Int     @id @default(autoincrement())
+  id        Int      @id @default(autoincrement())
   name      String
-  email     String  @unique
+  email     String   @unique
   orders    Order[]
 }
 
 model Product {
-  id        Int     @id @default(autoincrement())
-  name      String
-  price     Int
-  stock     Int
-  orders    Order[]
-  createdAt DateTime @default(now())
+  id           Int      @id @default(autoincrement())
+  name         String
+  price        Int
+  stock        Int
+  orders       Order[]
+  stockHistory Stock[]
+  createdAt    DateTime @default(now())
 }
 
 model Order {
   id        Int     @id @default(autoincrement())
-  userId    Int     
-  productId Int     
+  userId    Int
+  productId Int
   quantity  Int
 
   user    User    @relation(fields: [userId], references: [id])
   product Product @relation(fields: [productId], references: [id])
+}
+
+model Supplier {
+  id        Int      @id @default(autoincrement())
+  name      String
+  email     String   @unique
+  createdAt DateTime @default(now())
+  stocks    Stock[]
+}
+
+model Stock {
+  id         Int      @id @default(autoincrement())
+  quantity   Int
+  createdAt  DateTime @default(now())
+
+  productId  Int
+  product    Product  @relation(fields: [productId], references: [id])
+
+  supplierId Int
+  supplier   Supplier @relation(fields: [supplierId], references: [id])
 }
