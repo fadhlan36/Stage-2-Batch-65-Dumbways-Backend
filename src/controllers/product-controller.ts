@@ -37,7 +37,7 @@ export const getProducts = async (req: Request, res: Response) => {
                 skip,
                 take: pageSize
             }),
-            prisma.product.count({ where }) // ✅ pakai where yang sama
+            prisma.product.count({ where })
         ])
 
         res.json({
@@ -60,8 +60,20 @@ export const createProduct = async (req: Request, res: Response) => {
     try {
         const { name, price, stock } = req.body
 
-        if (!name || !price) {
+        if (!name || price === undefined) {
             return res.status(400).json({ message: "Name and price are required" })
+        }
+
+        if (name.length < 3) {
+            return res.status(400).json({ message: "Product name must be at least 3 characters" })
+        }
+
+        if (Number(price) < 0) {
+            return res.status(400).json({ message: "Price cannot be negative" })
+        }
+
+        if (stock !== undefined && Number(stock) < 0) {
+            return res.status(400).json({ message: "Stock cannot be negative" })
         }
 
         const newProduct = await prisma.product.create({
@@ -85,12 +97,24 @@ export const updateProduct = async (req: Request, res: Response) => {
     const { name, price, stock } = req.body
 
     try {
+        if (name !== undefined && name.length < 3) {
+            return res.status(400).json({ message: "Product name must be at least 3 characters" })
+        }
+
+        if (price !== undefined && Number(price) < 0) {
+            return res.status(400).json({ message: "Price cannot be negative" })
+        }
+
+        if (stock !== undefined && Number(stock) < 0) {
+            return res.status(400).json({ message: "Stock cannot be negative" })
+        }
+
         const updated = await prisma.product.update({
             where: { id },
             data: {
                 ...(name !== undefined && { name }),
-                ...(price !== undefined && { price }),
-                ...(stock !== undefined && { stock }),
+                ...(price !== undefined && { price: Number(price) }),
+                ...(stock !== undefined && { stock: Number(stock) }),
             },
         })
 

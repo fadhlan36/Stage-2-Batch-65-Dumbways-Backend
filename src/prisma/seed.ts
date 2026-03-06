@@ -1,4 +1,5 @@
 import { prisma } from "../lib/prisma";
+import bcrypt from "bcrypt";
 
 async function main() {
     // clear old data
@@ -8,14 +9,16 @@ async function main() {
     await prisma.supplier.deleteMany();
     await prisma.user.deleteMany();
 
+    const hashedPassword = await bcrypt.hash("password123", 10)
+
     // create Users
     const alice = await prisma.user.create({ data: { name: "Alice", email: "alice@gmail.com" } });
     const ayu = await prisma.user.create({ data: { name: "Ayu", email: "ayu@gmail.com" } });
     const andini = await prisma.user.create({ data: { name: "Andini", email: "andini@gmail.com" } });
 
     // create Suppliers
-    const supplierA = await prisma.supplier.create({ data: { name: "Supplier A", email: "supplierA@gmail.com" } });
-    const supplierB = await prisma.supplier.create({ data: { name: "Supplier B", email: "supplierB@gmail.com" } });
+    const supplierA = await prisma.supplier.create({ data: { name: "Supplier A", email: "supplierA@gmail.com", password: hashedPassword, role: "SUPPLIER" } });
+    const supplierB = await prisma.supplier.create({ data: { name: "Supplier B", email: "supplierB@gmail.com", password: hashedPassword, role: "ADMIN" } });
 
     // create Products
     const keyboard = await prisma.product.create({ data: { name: "Keyboard", price: 350_000, stock: 10 } });
