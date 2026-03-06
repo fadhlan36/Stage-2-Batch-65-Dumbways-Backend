@@ -3,7 +3,16 @@ import prisma from "../lib/prisma"
 
 export const getUsers = async (req: Request, res: Response, next: NextFunction) => {
     try {
-        const users = await prisma.user.findMany()
+        const users = await prisma.user.findMany({
+            select: {
+                id: true,
+                name: true,
+                email: true,
+                role: true,
+                points: true,
+                createdAt: true,
+            }
+        })
         res.json(users)
     } catch (error) {
         next(error)
@@ -43,11 +52,13 @@ export const transferPoints = async (req: Request, res: Response, next: NextFunc
         const result = await prisma.$transaction([
             prisma.user.update({
                 where: { id: Number(senderId) },
-                data: { points: { decrement: points } }
+                data: { points: { decrement: points } },
+                select: { id: true, name: true, email: true, role: true, points: true }
             }),
             prisma.user.update({
                 where: { id: Number(receiverId) },
-                data: { points: { increment: points } }
+                data: { points: { increment: points } },
+                select: { id: true, name: true, email: true, role: true, points: true }
             })
         ])
 
