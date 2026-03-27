@@ -26,7 +26,7 @@ const profileStorage = multer.diskStorage({
     filename: (_req, file, cb) => {
         const uniqueSuffix = `${Date.now()}-${Math.round(Math.random() * 1e9)}`
         const ext = path.extname(file.originalname)
-        cb(null, `profile-${uniqueSuffix}${ext}`)
+        cb(null, `profile-${uniqueSuffix}${ext}`) // Prefix profile- digunakan agar file profile picture mudah dikenali
     },
 })
 
