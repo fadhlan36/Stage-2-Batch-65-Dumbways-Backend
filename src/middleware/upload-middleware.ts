@@ -8,17 +8,6 @@ if (!fs.existsSync(uploadDir)) {
     fs.mkdirSync(uploadDir, { recursive: true })
 }
 
-const storage = multer.diskStorage({
-    destination: (_req, _file, cb) => {
-        cb(null, uploadDir)
-    },
-    filename: (_req, file, cb) => {
-        const uniqueSuffix = `${Date.now()}-${Math.round(Math.random() * 1e9)}`
-        const ext = path.extname(file.originalname)
-        cb(null, `profile-${uniqueSuffix}${ext}`)
-    },
-})
-
 const fileFilter = (_req: any, file: Express.Multer.File, cb: multer.FileFilterCallback) => {
     const allowedTypes = ["image/jpeg", "image/png", "image/webp"]
 
@@ -29,10 +18,38 @@ const fileFilter = (_req: any, file: Express.Multer.File, cb: multer.FileFilterC
     }
 }
 
-export const uploadProfilePicture = multer({
-    storage,
-    fileFilter,
-    limits: {
-        fileSize: 2 * 1024 * 1024, // Maksimal 2MB
+// ── Middleware untuk profile picture ──────────────────
+const profileStorage = multer.diskStorage({
+    destination: (_req, _file, cb) => {
+        cb(null, uploadDir)
     },
+    filename: (_req, file, cb) => {
+        const uniqueSuffix = `${Date.now()}-${Math.round(Math.random() * 1e9)}`
+        const ext = path.extname(file.originalname)
+        cb(null, `profile-${uniqueSuffix}${ext}`)
+    },
+})
+
+export const uploadProfilePicture = multer({
+    storage: profileStorage,
+    fileFilter,
+    limits: { fileSize: 2 * 1024 * 1024 }, // 2MB
+})
+
+// ── Middleware untuk product image ────────────────────
+const productStorage = multer.diskStorage({
+    destination: (_req, _file, cb) => {
+        cb(null, uploadDir)
+    },
+    filename: (_req, file, cb) => {
+        const uniqueSuffix = `${Date.now()}-${Math.round(Math.random() * 1e9)}`
+        const ext = path.extname(file.originalname)
+        cb(null, `product-${uniqueSuffix}${ext}`) // ← prefix berbeda
+    },
+})
+
+export const uploadProductImage = multer({
+    storage: productStorage,
+    fileFilter,
+    limits: { fileSize: 2 * 1024 * 1024 }, // 2MB
 })

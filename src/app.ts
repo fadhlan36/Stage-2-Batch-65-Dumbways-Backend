@@ -1,6 +1,7 @@
 import express from "express"
 import cors from "cors"
 import rateLimit from "express-rate-limit"
+import cookieParser from "cookie-parser" // ← tambah
 import productRouter from "./routes/product-route"
 import orderRouter from "./routes/order-route"
 import supplierRouter from "./routes/supplier-route"
@@ -13,15 +14,16 @@ const PORT = 4000
 
 // ── CORS ──────────────────────────────────────────────
 app.use(cors({
-    origin: ["http://localhost:3000", "https://yourdomain.com"], // ganti sesuai frontend nya nanti
+    origin: ["http://localhost:4000"],
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE"],
     allowedHeaders: ["Content-Type", "Authorization"],
+    credentials: true, // ← tambah ini agar cookie bisa dikirim
 }))
 
 // ── Rate Limiting ─────────────────────────────────────
 const limiter = rateLimit({
-    windowMs: 15 * 60 * 1000, // 15 menit
-    max: 5,                  // maks 5 request per IP per window
+    windowMs: 15 * 60 * 1000,
+    max: 5,
     standardHeaders: true,
     legacyHeaders: false,
     message: {
@@ -30,8 +32,12 @@ const limiter = rateLimit({
 })
 app.use(limiter)
 
-// ── Body Parser ───────────────────────────────────────
+// ── Body Parser & Cookie ──────────────────────────────
 app.use(express.json())
+app.use(cookieParser())
+
+// ── Static Files ──────────────────────────────────────
+app.use("/uploads", express.static("uploads")) // ← tambah agar gambar bisa diakses
 
 // ── Routes ────────────────────────────────────────────
 app.use("/api/v1", authSupplierRouter)

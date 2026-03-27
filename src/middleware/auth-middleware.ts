@@ -14,7 +14,10 @@ export interface AuthRequest extends Request {
 // Verifikasi JWT token
 export const authMiddleware = (req: AuthRequest, res: Response, next: NextFunction) => {
     try {
-        const token = req.header("Authorization")?.split(" ")[1]
+        // Cek dari header dulu, kalau tidak ada cek dari cookie
+        const tokenFromHeader = req.header("Authorization")?.split(" ")[1]
+        const tokenFromCookie = req.cookies?.token
+        const token = tokenFromHeader || tokenFromCookie
 
         if (!token) {
             const error: any = new Error("Access denied. No token provided.")

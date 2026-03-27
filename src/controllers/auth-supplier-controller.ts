@@ -85,6 +85,14 @@ export const loginSupplier = async (req: Request, res: Response, next: NextFunct
             { expiresIn: "1d" }
         )
 
+        // Menyimpan token ke dalam cookie
+        res.cookie("token", token, {
+            httpOnly: true,   // tidak bisa diakses JavaScript (aman dari XSS)
+            secure: false,    // ganti true kalau sudah pakai HTTPS
+            sameSite: "lax",
+            maxAge: 24 * 60 * 60 * 1000, // 1 hari
+        })
+
         res.json({
             message: "Login successful",
             token,

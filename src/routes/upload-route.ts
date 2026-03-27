@@ -5,11 +5,10 @@ import { authMiddleware } from "../middleware/auth-middleware"
 
 const uploadRouter = Router()
 
-// POST /api/v1/upload-profile-picture
 uploadRouter.post(
     "/upload-profile-picture",
-    authMiddleware,                          // pastikan user sudah login
-    uploadProfilePicture.single("image"),    // "image" = nama field di form-data
+    authMiddleware,                        // ← ambil id supplier dari token
+    uploadProfilePicture.single("image"),
     uploadProfilePictureController
 )
 
